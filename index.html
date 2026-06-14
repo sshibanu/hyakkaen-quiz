@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>塩野百花園 植物クイズ ── 一年の問い</title>
+<style>
+  :root{
+    --forest:#2C4A3E; --deeper:#1F3329; --moss:#7A8B5C; --copper:#C9A961;
+    --cream:#F4EFE6; --warm:#FBF8F2; --ink:#2A2D24; --muted:#8B8579;
+    --midmoss:#5C6B4F; --hairline:#D8D0BF;
+    --serif:"Yu Mincho","YuMincho","Hiragino Mincho ProN",serif;
+    --eng:Georgia,"Times New Roman",serif;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--warm); color:var(--ink); font-family:var(--serif);
+    line-height:1.7; -webkit-font-smoothing:antialiased;
+    min-height:100vh; display:flex; justify-content:center;
+    padding:28px 18px 56px;
+  }
+  .stage{width:100%; max-width:760px;}
+
+  /* header */
+  .eyebrow{font-family:var(--eng); font-size:11px; letter-spacing:.32em; color:var(--copper); text-transform:uppercase;}
+  .rule{width:40px; height:1px; background:var(--copper); margin:10px 0 18px;}
+  .title{font-size:30px; color:var(--forest); letter-spacing:.06em; margin:0;}
+  .title .en{display:block; font-family:var(--eng); font-style:italic; font-size:13px; color:var(--midmoss); letter-spacing:.06em; margin-top:6px;}
+
+  header.top{margin-bottom:26px;}
+
+  /* panels */
+  .panel{background:var(--cream); border:1px solid var(--hairline); padding:26px 26px 28px;}
+  .lead{font-size:14px; color:var(--midmoss); font-style:italic; margin:0 0 22px;}
+
+  /* mode buttons */
+  .modes{display:flex; flex-direction:column; gap:12px;}
+  .mode{
+    text-align:left; background:var(--warm); border:1px solid var(--hairline);
+    border-left:3px solid var(--moss); padding:16px 18px; cursor:pointer;
+    font-family:var(--serif); color:var(--ink); transition:border-color .18s, background .18s;
+  }
+  .mode:hover,.mode:focus-visible{border-left-color:var(--copper); background:#fff;}
+  .mode b{display:block; font-size:17px; color:var(--forest); letter-spacing:.04em; margin-bottom:3px;}
+  .mode span{display:block; font-size:12.5px; color:var(--muted);}
+
+  /* month grid */
+  .grid{display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:4px;}
+  .mbtn{
+    background:var(--warm); border:1px solid var(--hairline); padding:12px 10px;
+    cursor:pointer; font-family:var(--serif); color:var(--ink); text-align:center;
+    transition:border-color .18s, background .18s;
+  }
+  .mbtn:hover,.mbtn:focus-visible{border-color:var(--copper); background:#fff;}
+  .mbtn b{display:block; font-size:16px; color:var(--forest); letter-spacing:.06em;}
+  .mbtn span{display:block; font-size:11px; color:var(--muted); margin-top:2px;}
+
+  /* year ring */
+  .ring{display:grid; grid-template-columns:repeat(12,1fr); gap:5px; margin:18px 0 4px;}
+  .cell{height:34px; min-width:0; border:1px solid var(--hairline); background:transparent;
+        display:flex; align-items:center; justify-content:center;
+        font-family:var(--eng); font-size:11px; color:var(--muted); position:relative;}
+  .cell.spring{border-bottom:3px solid #9DB07A;}
+  .cell.summer{border-bottom:3px solid #7A8B5C;}
+  .cell.autumn{border-bottom:3px solid #C9A961;}
+  .cell.winter{border-bottom:3px solid #5C6B4F;}
+  .cell.ok{background:var(--copper); color:#fff; border-color:var(--copper);}
+  .cell.miss{background:var(--muted); color:var(--cream); border-color:var(--muted);}
+  .cell.now{outline:2px solid var(--forest); outline-offset:1px;}
+  .ringcap{font-family:var(--eng); font-size:9.5px; letter-spacing:.28em; color:var(--muted); text-transform:uppercase;}
+
+  /* quiz */
+  .qmeta{display:flex; justify-content:space-between; align-items:baseline; margin-bottom:14px;}
+  .qmeta .count{font-family:var(--eng); font-size:12px; color:var(--muted); letter-spacing:.12em;}
+  .qmeta .scorelbl{font-family:var(--eng); font-size:11px; color:var(--copper); letter-spacing:.12em;}
+  .progress{height:2px; background:var(--hairline); margin-bottom:22px;}
+  .progress > div{height:2px; background:var(--copper); width:0; transition:width .3s;}
+  .question{font-size:21px; color:var(--forest); letter-spacing:.02em; margin:0 0 22px; line-height:1.6;}
+  .opts{display:flex; flex-direction:column; gap:10px;}
+  .opt{
+    text-align:left; background:var(--warm); border:1px solid var(--hairline);
+    padding:14px 16px; cursor:pointer; font-family:var(--serif); font-size:15px; color:var(--ink);
+    transition:border-color .15s, background .15s; line-height:1.5;
+  }
+  .opt:hover:not(:disabled),.opt:focus-visible:not(:disabled){border-color:var(--copper); background:#fff;}
+  .opt:disabled{cursor:default;}
+  .opt.correct{border-color:var(--forest); background:rgba(44,74,62,.08); color:var(--forest); font-weight:bold;}
+  .opt.wrong{border-color:var(--muted); background:rgba(139,133,121,.10); color:var(--muted); text-decoration:line-through;}
+  .opt .mark{font-family:var(--eng); font-size:11px; letter-spacing:.1em; float:right; opacity:.8;}
+
+  .feedback{margin-top:20px; border-top:1px solid var(--hairline); padding-top:16px; display:none;}
+  .feedback.show{display:block;}
+  .feedback .src{font-family:var(--eng); font-size:10px; letter-spacing:.2em; color:var(--copper); text-transform:uppercase; margin-bottom:6px;}
+  .feedback .srcjp{font-size:12.5px; color:var(--midmoss); margin-bottom:8px;}
+  .feedback .exp{font-size:14px; color:var(--ink); margin:0;}
+
+  .row{display:flex; justify-content:flex-end; margin-top:20px;}
+  .next{
+    background:var(--forest); color:var(--cream); border:none; padding:12px 26px;
+    font-family:var(--serif); font-size:15px; letter-spacing:.1em; cursor:pointer;
+    transition:background .18s;
+  }
+  .next:hover,.next:focus-visible{background:var(--deeper);}
+
+  /* result */
+  .result .score{font-size:56px; color:var(--forest); letter-spacing:.04em; margin:6px 0 0; line-height:1;}
+  .result .score small{font-size:20px; color:var(--muted);}
+  .result .band{font-size:22px; color:var(--forest); margin:18px 0 6px; letter-spacing:.04em;}
+  .result .bandsub{font-size:14px; color:var(--midmoss); font-style:italic; margin:0 0 6px;}
+  .actions{display:flex; gap:12px; margin-top:24px; flex-wrap:wrap;}
+  .btn-ghost{background:var(--warm); border:1px solid var(--hairline); padding:12px 22px;
+    font-family:var(--serif); font-size:14px; color:var(--forest); letter-spacing:.06em; cursor:pointer;}
+  .btn-ghost:hover,.btn-ghost:focus-visible{border-color:var(--copper); background:#fff;}
+
+  .foot{font-family:var(--eng); font-size:9.5px; letter-spacing:.24em; color:var(--muted); text-transform:uppercase; text-align:center; margin-top:30px;}
+
+  :focus-visible{outline:2px solid var(--copper); outline-offset:2px;}
+  @media (max-width:480px){
+    .title{font-size:24px;} .question{font-size:18px;} .grid{grid-template-columns:repeat(2,1fr);}
+    .ring{gap:3px;} .cell{font-size:9px;}
+  }
+  @media (prefers-reduced-motion:reduce){ *{transition:none!important;} }
+</style>
+</head>
+<body>
+<div class="stage">
+  <header class="top">
+    <div class="eyebrow">Plant Ecology &nbsp;·&nbsp; A Year in Questions</div>
+    <div class="rule"></div>
+    <h1 class="title">塩野百花園　植物クイズ<span class="en">Twelve months, twelve windows into what a plant is.</span></h1>
+  </header>
+  <main id="app"></main>
+  <div class="foot">Miyota · Nagano · Shiono Hyakkaen</div>
+</div>
+
+<script>
+"use strict";
+
+const MONTHS = [
+  {jp:"一月", sp:"カラマグロスティス", se:"厳冬・骨格", k:"winter", c:"一"},
+  {jp:"二月", sp:"クリスマスローズ", se:"晩冬・兆し", k:"winter", c:"二"},
+  {jp:"三月", sp:"クロッカス", se:"早春・雪解け", k:"spring", c:"三"},
+  {jp:"四月", sp:"カタクリ", se:"芽吹き", k:"spring", c:"四"},
+  {jp:"五月", sp:"オダマキ", se:"晩春・遅霜", k:"spring", c:"五"},
+  {jp:"六月", sp:"サルビア", se:"初夏・伸長", k:"summer", c:"六"},
+  {jp:"七月", sp:"エキナセア", se:"盛夏", k:"summer", c:"七"},
+  {jp:"八月", sp:"ヘレニウム", se:"盛夏ピーク", k:"summer", c:"八"},
+  {jp:"九月", sp:"パニカム・ススキ", se:"初秋・草の台頭", k:"autumn", c:"九"},
+  {jp:"十月", sp:"セダム", se:"秋・種子と紅葉", k:"autumn", c:"十"},
+  {jp:"十一月", sp:"アスチルベ", se:"晩秋・崩落", k:"autumn", c:"⼗一"},
+  {jp:"十二月", sp:"総括・進化の樹", se:"深冬・総括", k:"winter", c:"⼗二"},
+];
+
+// q: question, o: options, a: correct option text, e: explanation. m = month index.
+const BANK = [
+  // 1月
+  {m:0,q:"枯れた草が冬も直立できるのは、細胞壁にリグニンが沈着した何という組織のおかげか。",o:["厚壁組織","柔組織","表皮","師管"],a:"厚壁組織",e:"厚壁組織（リグニンの骨格）が残り、柔組織が枯れても自立する。"},
+  {m:0,q:"イネ科の稈が「中空の円筒」であることの力学的な利点は。",o:["軽くて曲げに強い","水を多く貯められる","光をよく受ける","虫を呼びやすい"],a:"軽くて曲げに強い",e:"材料が外周に分布するパイプ構造。節が座屈を防ぎ、細い茎が高さを支える。"},
+  {m:0,q:"カラマグロスティスは、いつ旺盛に育つどんな型のイネ科か。",o:["冷涼期型（C3）","高温期型（C4）","多肉型（CAM）","寄生型"],a:"冷涼期型（C3）",e:"冷涼期型C3。春に早く育ち初夏に咲く。九月のC4と対をなす。"},
+  {m:0,q:"芽を地際で枯葉や雪に守られて越冬する、Raunkiærの生活形は。",o:["半地中植物","地中植物","一年生植物","高木"],a:"半地中植物",e:"多年草とイネ科の多数派。雪は芽を覆う布団にもなる。"},
+  // 2月
+  {m:1,q:"クリスマスローズの「花弁」に見える大きな部分の正体は。",o:["萼片","花弁","葉","雄しべ"],a:"萼片",e:"目立つのは萼片。本来の花弁は基部の小さな蜜腺に変化している。"},
+  {m:1,q:"大多数の植物が行う、基本型の光合成は。",o:["C3","C4","CAM","光呼吸"],a:"C3",e:"C3が基本型。C4(九月)・CAM(十月)はその変奏。"},
+  {m:1,q:"常緑（葉を捨てない）が有利になるのは、どんな環境か。",o:["光が乏しく生育期が短い","日射が強く乾く","栄養豊富で湿潤","風が強い"],a:"光が乏しく生育期が短い",e:"毎春葉を作り直す余裕のない貧光・短生育期では、葉を保つ方が得。"},
+  {m:1,q:"気孔を開閉し、二酸化炭素を取り込み水蒸気を出す「窓」を構成するのは。",o:["孔辺細胞","葉緑体","道管","形成層"],a:"孔辺細胞",e:"一対の孔辺細胞が気孔を開閉する。"},
+  // 3月
+  {m:2,q:"クロッカスの「球根」は、植物学的には何が肥大したものか。",o:["茎（球茎）","葉（鱗茎）","根（塊根）","花"],a:"茎（球茎）",e:"クロッカスは球茎＝肥大した茎。チューリップは鱗茎＝肥大した葉。"},
+  {m:2,q:"春いちばんの花が「低く・早く・短く」咲くのは、何という戦略か。",o:["時間ニッチ","相利共生","適応放散","養分転流"],a:"時間ニッチ",e:"競争相手が葉を広げる前の空き時間に咲く。競争を時刻でかわす。"},
+  {m:2,q:"葉（つくる側）から球根（貯める側）への糖の流れを表す概念は。",o:["源と引き込み（source–sink）","光呼吸","蒸散","受粉"],a:"源と引き込み（source–sink）",e:"源=葉、引き込み=球根や花。季節で関係が入れ替わる。"},
+  {m:2,q:"球根植物のRaunkiærの生活形は。",o:["地中植物","半地中植物","高木","一年生植物"],a:"地中植物",e:"芽が土中（球根）にある地中植物。地中は最も安全な避難所。"},
+  // 4月
+  {m:3,q:"植物が細胞を増やして伸びる、決まった場所を何と呼ぶか。",o:["分裂組織","葉緑体","気孔","維管束鞘"],a:"分裂組織",e:"頂端分裂組織で上下に、側方分裂組織(形成層)で太さが増す。"},
+  {m:3,q:"カタクリの種子を運ばせるためについた、アリの好む付属物は。",o:["エライオソーム","冠毛","翼","距"],a:"エライオソーム",e:"アリがエライオソームごと運ぶ＝アリ散布(myrmecochory)。"},
+  {m:3,q:"落葉樹が葉を広げる前の林床の光に賭ける草を何と呼ぶか。",o:["春植物（spring ephemeral）","多肉植物","一年草","着生植物"],a:"春植物（spring ephemeral）",e:"早春の数週間に光合成を集中し、初夏に地上部を畳む。"},
+  {m:3,q:"芽の中には、来季の葉や花がどうなって入っているか。",o:["小さく折り畳まれている","まだ存在しない","種子の形","液体"],a:"小さく折り畳まれている",e:"芽は「折り畳まれた未来」。合図とともに細胞伸長で一気に展開する。"},
+  // 5月
+  {m:4,q:"オダマキの花の後ろに突き出て、先端に蜜が溜まる管を何というか。",o:["距（spur）","萼","苞","冠毛"],a:"距（spur）",e:"距は蜜の隠し場所であり、送粉者の姿勢を制御する装置。"},
+  {m:4,q:"花の形・色・蜜の位置が、主な送粉者ごとに型をなすことを何というか。",o:["送粉シンドローム","養分転流","時間ニッチ","雌雄異熟"],a:"送粉シンドローム",e:"花を見れば「誰を客にしているか」が読める。"},
+  {m:4,q:"オダマキ属が距の長さの変化で多様化した進化現象は。",o:["適応放散","収斂進化","寄生","退化"],a:"適応放散",e:"送粉者がハチ→ガ→鳥と替わるのに合わせ距が伸び、種が分かれた。"},
+  {m:4,q:"花の四つの基本部品の組み合わせとして正しいのは。",o:["萼・花弁・雄しべ・雌しべ","根・茎・葉・花","萼・距・蜜・葯","表皮・葉肉・葉脈・気孔"],a:"萼・花弁・雄しべ・雌しべ",e:"どの花もこの四部品に分解して読める。"},
+  // 6月
+  {m:5,q:"シソ科サルビアの、虫が頭を入れると葯が下りて背中に花粉をつける仕組みは。",o:["てこ（レバー）機構","距","冠毛","頭状花序"],a:"てこ（レバー）機構",e:"虫が蜜を求める力で、花が自ら花粉を虫の背に押し当てる。"},
+  {m:5,q:"同じ花で雄しべと雌しべの成熟時期がずれ、自家受粉を避ける現象は。",o:["雌雄異熟","適応放散","光呼吸","相利共生"],a:"雌雄異熟",e:"咲き始めに花粉を出し、後から受ける側になる。"},
+  {m:5,q:"サルビア・ネモローサの原産地の環境はどれか。",o:["ユーラシアのステップ（乾いた草原）","熱帯雨林","高山の岩場","海岸の砂地"],a:"ユーラシアのステップ（乾いた草原）",e:"乾いた大陸性草原の出自が、御代田の乾いた日向で報われる理由。"},
+  {m:5,q:"「原産地を知れば庭での性質が予測できる」という視点を何というか。",o:["生物地理","系統分類","群集生態","形態学"],a:"生物地理",e:"気候の合う出身地の植物を各ゾーンに集める設計の土台。"},
+  // 7月
+  {m:6,q:"エキナセアの「一輪」に見える円盤の正体は。",o:["数百の小花の集合（頭状花序）","一つの大きな花","葉の変形","苞の集まり"],a:"数百の小花の集合（頭状花序）",e:"キク科の頭状花序。離れれば一輪、近づけば多数の小花。"},
+  {m:6,q:"キク科の頭花で、周囲の「花びら」に見える花を何というか。",o:["舌状花","筒状花","距","苞"],a:"舌状花",e:"舌状花は主に広告を担う。中心の筒状花が報酬と種子を担う。"},
+  {m:6,q:"プレーリーの草で、しばしば地上部より大きいことすらある部分は。",o:["根（地下部）","葉","花","茎"],a:"根（地下部）",e:"深い根が乾燥耐性・競争・土づくりを担う。「土を耕さない」思想の根拠。"},
+  {m:6,q:"キク科が最も成功した植物群の一つになった理由の核心は。",o:["頭状花序による広告・送粉効率","大きな単花","水中での生活","寄生"],a:"頭状花序による広告・送粉効率",e:"目立つことと、たくさん実ることを一つの構造で両立させた。"},
+  // 8月
+  {m:7,q:"花と送粉者の、双方が利益を得る関係を何というか。",o:["相利共生","寄生","競争","捕食"],a:"相利共生",e:"花は蜜・花粉を払い、虫は花粉を運ぶ仕事をする。"},
+  {m:7,q:"多くの相手とつながる「顔の広い」種を何と呼ぶか。",o:["ジェネラリスト","スペシャリスト","指標種","外来種"],a:"ジェネラリスト",e:"ジェネラリストが多いほど関係の網は崩れにくい（冗長性）。"},
+  {m:7,q:"庭の花期がずれていることの、群集としての意味は。",o:["送粉者を時間で分け合い網を安定させる","競争を激化させる","受粉を妨げる","病害を広げる"],a:"送粉者を時間で分け合い網を安定させる",e:"フェノロジーは「時間で分け合う関係の網」の可視化でもある。"},
+  {m:7,q:"御代田の八月が最も賑わう、気候的な理由は。",o:["冷涼な夏夜","強い西風","多い積雪","高い湿度"],a:"冷涼な夏夜",e:"夜が冷えて植物が消耗せず、花が長持ちし虫も活発になる。"},
+  // 9月
+  {m:8,q:"高温・強光・乾燥に強く、晩夏に草が勝つ理由となる光合成型は。",o:["C4","C3","CAM","光呼吸"],a:"C4",e:"C4は二酸化炭素を空間（細胞）で濃縮し、光呼吸の無駄を抑える。"},
+  {m:8,q:"C4で、薄い二酸化炭素を最初に効率よく固定する酵素は。",o:["PEPカルボキシラーゼ","ルビスコ","クロロフィル","アミラーゼ"],a:"PEPカルボキシラーゼ",e:"PEPカルボキシラーゼが捕まえ、維管束鞘細胞で濃縮放出する。"},
+  {m:8,q:"C3植物が高温で二酸化炭素の代わりに酸素を取り込み、無駄になる現象は。",o:["光呼吸","蒸散","転流","休眠"],a:"光呼吸",e:"暑く乾くほどこの無駄が増える。C4はこれを回避する。"},
+  {m:8,q:"C4の二酸化炭素濃縮を担う、葉の環状の特殊な細胞配置を何というか。",o:["クランツ構造","海綿状組織","形成層","表皮"],a:"クランツ構造",e:"維管束鞘細胞を取り巻く構造で、二酸化炭素を濃縮する。"},
+  // 10月
+  {m:9,q:"夜に気孔を開いて二酸化炭素を蓄える、節水型の光合成は。",o:["CAM","C4","C3","光呼吸"],a:"CAM",e:"取り込む時間（夜）と光合成する時間（昼）を分離して水を守る。"},
+  {m:9,q:"CAMで、夜に取り込んだ二酸化炭素を一時的に蓄える物質は。",o:["リンゴ酸","デンプン","リグニン","クロロフィル"],a:"リンゴ酸",e:"夜にリンゴ酸として液胞に蓄え、昼に取り出して光合成する。"},
+  {m:9,q:"C4とCAMの、二酸化炭素の仕分け方の違いとして正しいのは。",o:["C4は空間、CAMは時間で仕分ける","どちらも時間","どちらも空間","違いはない"],a:"C4は空間、CAMは時間で仕分ける",e:"C4は細胞という空間、CAMは昼夜という時間で仕分ける。"},
+  {m:9,q:"種子が親元から離れて散布されることの、主な利点は。",o:["競争・病害・日陰を避け新天地で芽生える","親の保護を受ける","早く発芽する","大きく育つ"],a:"競争・病害・日陰を避け新天地で芽生える",e:"親の真下は日陰で競争も病害も多い。離れるほど機会が増える。"},
+  // 11月
+  {m:10,q:"葉が枯れる前に窒素・リンを回収し越冬部へ送り返す現象を何というか。",o:["養分転流","光合成","蒸散","受粉"],a:"養分転流",e:"養分転流(resorption)。「葉を刈り急ぐな」というcraftの根拠。"},
+  {m:10,q:"葉が黄ばむのは、何が分解・回収された結果か。",o:["クロロフィル（葉緑素）","リグニン","デンプン","水"],a:"クロロフィル（葉緑素）",e:"緑のクロロフィルが回収され、黄のカロテノイドが現れる＝黄葉。"},
+  {m:10,q:"ナチュラリスティックな庭で、健全な枯れ姿を刈る標準的な時期は。",o:["新芽が動く前の二〜三月","枯れた直後","真夏","開花直後"],a:"新芽が動く前の二〜三月",e:"冬じゅう構造・宿・保護として残し、春先に刈る。病株のみ早めに。"},
+  {m:10,q:"老化（地上部の枯死）は、植物にとって何か。",o:["計画された撤退","偶然の崩壊","病気","失敗"],a:"計画された撤退",e:"遺伝的に制御された積極的な選択。生き延びるための戦略。"},
+  // 12月
+  {m:11,q:"一年で出会った十二種が属する、花と果実を持つ植物群は。",o:["被子植物","裸子植物","シダ植物","コケ植物"],a:"被子植物",e:"進化の最新かつ最も繁栄したグループ。"},
+  {m:11,q:"植物が水を出て陸に上がるときの、三つの難題は。",o:["乾燥・支持・繁殖","光・水・土","競争・捕食・寄生","温度・湿度・風"],a:"乾燥・支持・繁殖",e:"一年の学びは、この三難題への答えの各章だった。"},
+  {m:11,q:"系統（血縁）と戦略（生き方）の関係について正しいのは。",o:["必ずしも一致しない","常に一致する","全く無関係","戦略が系統を決める"],a:"必ずしも一致しない",e:"近縁でも違う道を行き(C3/C4のイネ科)、遠縁でも似た解に至る(乾・陰のS)。"},
+  {m:11,q:"植物進化の大まかな順序として正しいのは。",o:["藻類→コケ→シダ→裸子→被子","被子→裸子→シダ→コケ→藻類","コケ→藻類→シダ→被子→裸子","シダ→コケ→藻類→裸子→被子"],a:"藻類→コケ→シダ→裸子→被子",e:"水中の藻類から陸上化し、維管束・種子・花を順に獲得した。"},
+
+  // ── 追加分（各月+8問）──
+  // 1月
+  {m:0,q:"カラマグロスティス'カール・フェルスター'が種子をつけず、こぼれ種で暴れない性質を何というか。",o:["不稔","自家受粉","落葉性","一年生"],a:"不稔",e:"不稔の交雑種ゆえ、株立ちのまま品よく留まる。"},
+  {m:0,q:"植物体の三つの組織系のうち、立つか倒れるかを決める支持を担うのは。",o:["基本組織系","表皮系","維管束系","分裂組織"],a:"基本組織系",e:"基本組織系のなかの厚壁組織が骨格をつくる。"},
+  {m:0,q:"リグニンが細胞壁にもたらす働きとして正しいのは。",o:["硬く・腐りにくく・水を通しにくくする","光合成を行う","蜜を出す","養分を運ぶ"],a:"硬く・腐りにくく・水を通しにくくする",e:"木が木であるのも、枯れ草が立つのもリグニンによる。"},
+  {m:0,q:"イネ科の中空の稈が折れ曲がる（座屈する）のを防ぐ、隔壁として働く部分は。",o:["節（ふし）","葉","根","穂"],a:"節（ふし）",e:"節がパイプの座屈を防ぎ、細い稈が高さを支える。"},
+  {m:0,q:"「枯れ姿（the garden in its afterlife）」までを景として設計する思想を核心に持つのは。",o:["ナチュラリスティック・プランティング","フォーマルガーデン","トピアリー","幾何学花壇"],a:"ナチュラリスティック・プランティング",e:"生きている時間だけでなく、死後の構造まで設計する。"},
+  {m:0,q:"カラマグロスティスが好む生育環境（Lebensbereich）は。",o:["日向の開けた境栽","林床","水辺","岩陰"],a:"日向の開けた境栽",e:"日照を好み、排水さえ良ければ土を選ばない。"},
+  {m:0,q:"'Karl Foerster'の名の由来である人物が園芸で果たした役割は。",o:["宿根草と観賞用イネ科を主役に押し上げた育種家","進化論を唱えた学者","枯山水の作庭家","顕微鏡の発明者"],a:"宿根草と観賞用イネ科を主役に押し上げた育種家",e:"本プログラムの「実践の流れ」に連なる人物。"},
+  {m:0,q:"枯れ姿で立っている植物体は、何が失われた後の姿か。",o:["柔組織（身）","厚壁組織（骨格）","根","種子"],a:"柔組織（身）",e:"柔組織が枯れて失われ、厚壁組織の骨格だけが残って自立する。"},
+  // 2月
+  {m:1,q:"クリスマスローズの本来の花弁は、何に変化しているか。",o:["蜜腺","萼","葉","根"],a:"蜜腺",e:"目立つのは萼片で、本来の花弁は基部の小さな蜜腺になっている。"},
+  {m:1,q:"萼片が受粉後も緑を帯びて残り、しばらく光合成も担う性質を何というか。",o:["宿存萼","落弁","距","苞"],a:"宿存萼",e:"花の少ない冬に虫を待ち続けるための、丈夫で長持ちする設計。"},
+  {m:1,q:"クリスマスローズが草食動物に食われにくい主な理由は。",o:["全草に毒成分を含む","棘がある","葉が硬い","香りが強い"],a:"全草に毒成分を含む",e:"ヘレボリン等の化学的防御。寒冷地の半日陰で得難い資質。"},
+  {m:1,q:"葉の表皮を覆い、水分の蒸発を防ぐ蝋の層を何というか。",o:["クチクラ","葉緑体","気孔","葉脈"],a:"クチクラ",e:"クチクラが乾燥から葉を守る。"},
+  {m:1,q:"光合成の二段のうち、光のエネルギーで水を分解しATP・NADPHをつくるのは。",o:["明反応","暗反応（カルビン回路）","呼吸","蒸散"],a:"明反応",e:"明反応で酸素を放出しつつエネルギーの仲立ちをつくる。"},
+  {m:1,q:"カルビン回路（暗反応）で行われるのは。",o:["二酸化炭素を糖に固定する","水を分解する","光を捕集する","酸素を吸収する"],a:"二酸化炭素を糖に固定する",e:"明反応のエネルギーを使い、二酸化炭素を糖に固定する。"},
+  {m:1,q:"クリスマスローズの生育環境（Lebensbereich）は。",o:["半日陰・林縁","日向の乾いた境栽","水辺","高山の岩場"],a:"半日陰・林縁",e:"樹の足元、木洩れ日の届く縁。"},
+  {m:1,q:"葉肉のうち、上側で光をよく受け葉緑体を多く含む組織は。",o:["柵状組織","海綿状組織","表皮","維管束"],a:"柵状組織",e:"下側の海綿状組織はガス交換の隙間が多い。"},
+  // 3月
+  {m:2,q:"チューリップの鱗茎は、何が重なって肥大したものか。",o:["葉","茎","根","花"],a:"葉",e:"鱗茎は肥大した葉の重なり。タマネギと同じ。"},
+  {m:2,q:"ジャガイモの「いも」は、植物学的に何の肥大か。",o:["茎（塊茎）","根（塊根）","葉","種子"],a:"茎（塊茎）",e:"サツマイモは塊根（根）、ジャガイモは塊茎（茎）。"},
+  {m:2,q:"球根の中身に多く貯えられている物質は。",o:["デンプン","リグニン","クロロフィル","油"],a:"デンプン",e:"光合成でつくった糖を、使いやすいデンプンとして貯金する。"},
+  {m:2,q:"早春に咲く花の草丈が低い主な理由は。",o:["短い生育期に蓄えで一気に咲くから","光が強すぎるから","虫がいないから","土が硬いから"],a:"短い生育期に蓄えで一気に咲くから",e:"地下の貯金を引き出し、短期間で咲き終える設計。"},
+  {m:2,q:"クロッカスの花が開くのは、どんなときか。",o:["気温が上がったとき","気温が下がったとき","夜","雨のとき"],a:"気温が上がったとき",e:"温度に反応して開閉する。"},
+  {m:2,q:"球根が分球して殖えることを何と呼ぶか。",o:["栄養繁殖","種子繁殖","胞子繁殖","接ぎ木"],a:"栄養繁殖",e:"種子のほか、球根そのものが分かれて殖える。"},
+  {m:2,q:"早春、糖を供給する源（source）となるのはどれか。",o:["球根","葉","花","根毛"],a:"球根",e:"生育期は葉が源、早春は球根が源。季節で入れ替わる。"},
+  {m:2,q:"球根植物が競争に対して取る根本戦略は。",o:["競争を時刻でかわす","力で押し退ける","毒で排除する","日陰をつくる"],a:"競争を時刻でかわす",e:"背の高い相手が動く前の空き時間に咲く。"},
+  // 4月
+  {m:3,q:"茎や根の「太さ」を増やす分裂組織は。",o:["側方分裂組織（形成層）","頂端分裂組織","葉緑体","気孔"],a:"側方分裂組織（形成層）",e:"木が年輪を刻むのもこの形成層による。"},
+  {m:3,q:"植物が「先端から伸びる」性質ゆえに効くのは。",o:["剪定・摘芯・刈り込みなどの手入れ","施肥","受粉","種子散布"],a:"剪定・摘芯・刈り込みなどの手入れ",e:"分裂が先端に限られるため、先端を切る手入れが形を変えられる。"},
+  {m:3,q:"成長の二段のうち、用意した細胞を水圧で押し広げる段階は。",o:["細胞伸長","細胞分裂","光合成","受粉"],a:"細胞伸長",e:"芽の中の葉が短期間で展開できるのは伸長による。"},
+  {m:3,q:"カタクリが種子から開花まで要する、おおよその年数は。",o:["七〜八年","一年","三ヶ月","二十年"],a:"七〜八年",e:"最初の数年は一枚葉。鱗茎を太らせ、ようやく二枚葉で開花。"},
+  {m:3,q:"カタクリが地上で活動するのは、一年のうちおよそ。",o:["一〜二ヶ月","半年","通年","三日"],a:"一〜二ヶ月",e:"林床に光が届く一瞬に集中し、残りは地下で過ごす。"},
+  {m:3,q:"アリに種子を運ばせる散布様式を何というか。",o:["アリ散布（myrmecochory）","風散布","水散布","自力散布"],a:"アリ散布（myrmecochory）",e:"エライオソームをアリが運ぶ。"},
+  {m:3,q:"カタクリの生育環境（Lebensbereich）は。",o:["林床（落葉広葉樹下）","日向の乾いた境栽","水辺","高山帯"],a:"林床（落葉広葉樹下）",e:"樹の内側、最も陰になる帯。"},
+  {m:3,q:"カタクリの戦略を、樹の展葉との関係で言い直すと。",o:["落葉樹が葉を広げる前に自分の葉を展開し終える","樹より高く伸びる","樹を枯らす","一年中葉を保つ"],a:"落葉樹が葉を広げる前に自分の葉を展開し終える",e:"わずかな時間差を勝ち取ることが林床で生きる鍵。"},
+  // 5月
+  {m:4,q:"オダマキの外側の目立つ5枚は、何か。",o:["萼片","花弁","距","苞"],a:"萼片",e:"クリスマスローズと同じ「萼が目立つ」パターン。"},
+  {m:4,q:"距が果たす、蜜の隠し場所以外の役割は。",o:["送粉者の姿勢を制御する","香りを出す","光を反射する","種子をつくる"],a:"送粉者の姿勢を制御する",e:"虫を奥まで誘い、体の決まった位置に花粉をつける。"},
+  {m:4,q:"花の部品のうち「広告」を担うのは。",o:["萼・花弁","雄しべ","子房","距の蜜"],a:"萼・花弁",e:"蜜は報酬、雄しべ雌しべは受け渡し、萼花弁は広告。"},
+  {m:4,q:"距の蜜を「報酬」とすると、雄しべ・雌しべが担うのは。",o:["受け渡し","広告","報酬","防御"],a:"受け渡し",e:"花粉を託し、受け取る本体。"},
+  {m:4,q:"北米のオダマキ類で、距が長くなる方向に進化を促した送粉者の交代は。",o:["ハチ→ガ→鳥","鳥→ガ→ハチ","風→水→虫","交代なし"],a:"ハチ→ガ→鳥",e:"送粉者の口の長さに合わせ距が伸び、種が分かれた。"},
+  {m:4,q:"花の各部のうち、花粉をつくるのは。",o:["葯（雄しべ）","柱頭","子房","萼"],a:"葯（雄しべ）",e:"雄しべの先の葯で花粉をつくる。"},
+  {m:4,q:"受粉後に種子をつくる、雌しべの根元の部分は。",o:["子房","柱頭","葯","距"],a:"子房",e:"柱頭で花粉を受け、子房で種子をつくる。"},
+  {m:4,q:"風で花粉を運ぶ花が地味で花弁が乏しいのは、なぜか。",o:["虫を呼ぶ必要がないから","栄養が足りないから","進化が遅れているから","寒いから"],a:"虫を呼ぶ必要がないから",e:"送粉の手段が花の見た目を決める。"},
+  // 6月
+  {m:5,q:"シソ科の花冠に典型的な、上下に分かれた形を何というか。",o:["二唇形","頭状","距つき","球状"],a:"二唇形",e:"下唇は虫の着地台、上唇は雄しべ雌しべの庇。"},
+  {m:5,q:"サルビアの穂は、どの向きに咲き上がるか。",o:["下から上へ","上から下へ","同時に","外から内へ"],a:"下から上へ",e:"虫の動線と雌雄異熟を噛み合わせる工夫。"},
+  {m:5,q:"「小さな花を穂に束ねる」ことの送粉上の利点は。",o:["大きな広告になり虫が連続して回れる","蜜を節約できる","風で運びやすい","自家受粉できる"],a:"大きな広告になり虫が連続して回れる",e:"七月の頭状花序で、この束ね方がさらに極まる。"},
+  {m:5,q:"刈り戻すと再び咲く性質は、四月のどの仕組みと関係するか。",o:["分裂組織で先端から伸びる","C4光合成","養分転流","休眠"],a:"分裂組織で先端から伸びる",e:"手入れが効く理由が成長の科学とつながる。"},
+  {m:5,q:"生物地理の効用として正しいのは。",o:["原産地を知れば庭の適地を予測できる","花の色が分かる","学名が分かる","病気が治る"],a:"原産地を知れば庭の適地を予測できる",e:"気候の合う出身地の植物を各ゾーンに集める設計の土台。"},
+  {m:5,q:"ステップ（乾いた草原）出身のサルビアが嫌うのは。",o:["過湿","日向","乾き","寒さ"],a:"過湿",e:"乾燥に強く日向を好み、過湿を嫌う。"},
+  {m:5,q:"サルビアの生育環境（Lebensbereich）は。",o:["日向・乾いた境栽","林床","水辺","半日陰の縁"],a:"日向・乾いた境栽",e:"一月のカラマグロスティスと同じ帯の住人。"},
+  {m:5,q:"雌雄異熟が果たす働きは。",o:["雄性期と雌性期の時間をずらし自家受粉を避ける","距を長くする","蜜を増やす","香りを変える"],a:"雄性期と雌性期の時間をずらし自家受粉を避ける",e:"咲き始めに花粉を出し、後から受ける側になる。"},
+  // 7月
+  {m:6,q:"頭状花序の中心の粒々で、蜜・花粉・種子を担う小花は。",o:["筒状花","舌状花","苞","距"],a:"筒状花",e:"周囲の舌状花は広告、中心の筒状花が報酬と生産を担う。"},
+  {m:6,q:"キク科の種子が風で散布されるとき用いる構造は。",o:["冠毛","翼","エライオソーム","莢"],a:"冠毛",e:"タンポポの綿毛。世界中に広がった一因。"},
+  {m:6,q:"エキナセアの原産地は。",o:["北米のトールグラス・プレーリー","地中海沿岸","熱帯雨林","高山帯"],a:"北米のトールグラス・プレーリー",e:"地上に高い草、地下に深い根の世界。"},
+  {m:6,q:"プレーリーの草の深い根が果たす働きとして正しくないのは。",o:["光合成を行う","乾期に深層の水を取る","火災後に再生する","土に炭素を蓄える"],a:"光合成を行う",e:"光合成は葉の仕事。根は水・再生・土づくりを担う。"},
+  {m:6,q:"ナチュラリスティック・プランティングが「土を耕さない」ことを重んじる理由は。",o:["地下の根の構造を壊さないため","雑草を増やすため","水をやらないため","見た目のため"],a:"地下の根の構造を壊さないため",e:"見えない根に乾燥耐性・競争・土づくりを担わせる。"},
+  {m:6,q:"エキナセアの戦略レンズ（C/S/R）上の位置は。",o:["競争者（C）","耐ストレス者（S）","攪乱依存（R）","寄生"],a:"競争者（C）",e:"日向で大きな株と深い根で空間を占有する。"},
+  {m:6,q:"タンポポ・ヒマワリ・アスターがエキナセアと共有する構造は。",o:["頭状花序","距","球根","多肉"],a:"頭状花序",e:"いずれもキク科の頭状花序を持つ。"},
+  {m:6,q:"頭状花序で、周囲の「花びら」に見える花を何というか。",o:["舌状花","筒状花","苞","距"],a:"舌状花",e:"舌状に変形した花弁を持つ独立した花で、主に広告を担う。"},
+  // 8月
+  {m:7,q:"ヘレニウムが観察の「定点」に向く理由は。",o:["間口が広く多様な虫が来るから","一種の虫しか来ないから","夜だけ咲くから","蜜がないから"],a:"間口が広く多様な虫が来るから",e:"その日の送粉者群集の縮図が見える。"},
+  {m:7,q:"少数の相手に特化した送粉者を何と呼ぶか。",o:["スペシャリスト","ジェネラリスト","指標種","帰化種"],a:"スペシャリスト",e:"ジェネラリストの対。"},
+  {m:7,q:"ジェネラリストが多いネットワークの性質は。",o:["一部の種が欠けても崩れにくい","すぐ崩れる","受粉できない","病害に弱い"],a:"一部の種が欠けても崩れにくい",e:"冗長性が網を安定させる。"},
+  {m:7,q:"花期の異なる花を年間切らさない設計の効用は。",o:["送粉者を一年通じて支える","競争を激化させる","病気を防ぐだけ","効果はない"],a:"送粉者を一年通じて支える",e:"咲き継ぐ庭ほど関係の網が豊かになる。"},
+  {m:7,q:"ヘレニウムが属する科は。",o:["キク科","シソ科","キンポウゲ科","ベンケイソウ科"],a:"キク科",e:"七月のエキナセアと同じ頭状花序を持つ。"},
+  {m:7,q:"本プログラムの背骨フェノロジーは、関係の網の何を可視化したものか。",o:["時間で分け合う関係","空間の競争","土壌の養分","気温だけ"],a:"時間で分け合う関係",e:"花期のずれ＝時間ですみ分ける関係の網。"},
+  {m:7,q:"低地より御代田で夏に植物が消耗しにくい理由は。",o:["夜が冷えるから","雨が多いから","風が強いから","土が良いから"],a:"夜が冷えるから",e:"冷涼な夏夜で花が長持ちし、虫も活発になる。"},
+  {m:7,q:"花と虫が双方利益を得る関係で、虫への「報酬」は。",o:["蜜と花粉","葉","根","棘"],a:"蜜と花粉",e:"花は蜜・花粉を払い、虫は花粉運びの仕事をする。"},
+  // 9月
+  {m:8,q:"C3光合成で二酸化炭素を取り込む酵素は。",o:["ルビスコ","PEPカルボキシラーゼ","アミラーゼ","クロロフィル"],a:"ルビスコ",e:"高温・強光・乾燥では光呼吸の無駄が増えるのが弱点。"},
+  {m:8,q:"C4植物が二酸化炭素を高濃度に放出する、葉の特別な細胞は。",o:["維管束鞘細胞","孔辺細胞","表皮細胞","根毛"],a:"維管束鞘細胞",e:"濃縮された二酸化炭素の中でルビスコが働く。"},
+  {m:8,q:"パニカムやススキが旺盛に育つ季節は。",o:["暑い盛夏〜初秋","涼しい早春","真冬","梅雨のみ"],a:"暑い盛夏〜初秋",e:"高温期型。一月の冷涼期型C3とは生育時期がずれる。"},
+  {m:8,q:"C4のイネ科が晩夏に主役になる気候条件は。",o:["高温・強光・乾燥","低温・弱光・湿潤","無風・多湿","暗所"],a:"高温・強光・乾燥",e:"C3には不利なこの条件が、C4には最も得意な舞台。"},
+  {m:8,q:"「イネ科＝C4」が誤りである理由は。",o:["冷涼期型のC3イネ科もいるから","全てCAMだから","光合成しないから","全て同じだから"],a:"冷涼期型のC3イネ科もいるから",e:"カラマグロスティス（C3）とパニカム（C4）が季節を分け合う。"},
+  {m:8,q:"晩夏〜秋の庭の骨格をイネ科が担うのは、なぜか。",o:["その季節に最も効率よく光合成できるから","安いから","病気に強いだけ","花が大きいから"],a:"その季節に最も効率よく光合成できるから",e:"設計が生理学に裏打ちされている。"},
+  {m:8,q:"C4が二酸化炭素を濃縮することで回避するのは。",o:["光呼吸の無駄","蒸散","受粉","休眠"],a:"光呼吸の無駄",e:"濃縮された二酸化炭素の中ではルビスコが酸素を取り込みにくい。"},
+  {m:8,q:"ススキは、どの地域の在来で御代田の秋の原風景をなすか。",o:["東アジア","北米","地中海","南アフリカ"],a:"東アジア",e:"パニカムは北米、ススキは東アジアの在来。"},
+  // 10月
+  {m:9,q:"多肉植物の葉が厚くみずみずしいのは、何のためか。",o:["水を組織内に貯えるため","光を集めるため","虫を呼ぶため","体を支えるため"],a:"水を組織内に貯えるため",e:"三月の球根が養分を貯めたように、葉に水を貯める。"},
+  {m:9,q:"CAM植物が昼に気孔を閉じる主な理由は。",o:["水の損失を防ぐため","光を遮るため","虫を避けるため","温度を保つため"],a:"水の損失を防ぐため",e:"昼は暑く乾くので気孔を閉じ、夜に蓄えた二酸化炭素を使う。"},
+  {m:9,q:"CAMで二酸化炭素を取り込むのは、一日のうちいつか。",o:["夜","正午","朝だけ","いつでも"],a:"夜",e:"涼しく湿度の高い夜に気孔を開けて取り込む。"},
+  {m:9,q:"セダムが「遅い季節の蜜源」として果たす役割は。",o:["花の少ない時期に送粉者を支える","種子を散らさない","葉を落とす","毒を出す"],a:"花の少ない時期に送粉者を支える",e:"八月の送粉ネットワークの観点では重要なノード。"},
+  {m:9,q:"C3・C4・CAMのうち、二酸化炭素の取り込みを「時間」で仕分けるのは。",o:["CAM","C4","C3","すべて"],a:"CAM",e:"C4は空間（細胞）、CAMは時間（昼夜）で仕分ける。"},
+  {m:9,q:"風で飛ぶ綿毛や翼による散布様式は。",o:["風散布","動物散布","自力散布","重力散布"],a:"風散布",e:"キク科の冠毛、カエデの翼など。"},
+  {m:9,q:"種子が親の真下を避けて散布される利点は。",o:["親元は日陰で競争・病害が多いから","親元は乾くから","親元は寒いから","利点はない"],a:"親元は日陰で競争・病害が多いから",e:"離れるほど新天地で芽生える機会が増える。"},
+  {m:9,q:"セダムの戦略レンズ（C/S/R）上の位置は。",o:["耐ストレス者（S）","競争者（C）","攪乱依存（R）","寄生"],a:"耐ストレス者（S）",e:"乾に耐えるS。二月のクリスマスローズ（陰のS）と対をなす。"},
+  // 11月
+  {m:10,q:"養分転流で、主に回収・再利用される養分は。",o:["窒素・リン","炭素・酸素","カルシウム・鉄","水のみ"],a:"窒素・リン",e:"移動しやすい貴重な養分を越冬部へ送り返す。"},
+  {m:10,q:"緑が抜けた葉に現れる黄色い色素は。",o:["カロテノイド","クロロフィル","アントシアニン","リグニン"],a:"カロテノイド",e:"クロロフィルが回収され、もとからあった黄色が現れる＝黄葉。"},
+  {m:10,q:"「葉が自然に黄ばむまで刈るな」という手入れの理由は。",o:["養分転流を完了させるため","花を咲かせるため","虫を呼ぶため","見た目のため"],a:"養分転流を完了させるため",e:"緑のうちに刈ると、回収されるはずの養分ごと持ち去る。"},
+  {m:10,q:"枯れた地上部を「立てたまま残す」利点として正しくないのは。",o:["病害を確実に防ぐ","冬の構造・景になる","越冬昆虫の宿になる","根元の芽を守る"],a:"病害を確実に防ぐ",e:"病気の葉はむしろ残すと翌年に持ち越すことがある。"},
+  {m:10,q:"実務的には「刈るか残すか」は、何の判断か。",o:["何を、いつ刈るか","全部刈るか全部残すか","刈らないか","抜くか"],a:"何を、いつ刈るか",e:"健全な枯れ姿は春先まで、病株は早めに。"},
+  {m:10,q:"アスチルベの生育環境（Lebensbereich）は。",o:["林床・水辺寄りの半日陰","日向の乾いた境栽","高山の岩場","砂地"],a:"林床・水辺寄りの半日陰",e:"陰のなかでも湿った端にいる。"},
+  {m:10,q:"老化（senescence）が「計画された撤退」と呼べるのは、なぜか。",o:["遺伝的に制御されたプロセスだから","偶然起きるから","病気が原因だから","虫の害だから"],a:"遺伝的に制御されたプロセスだから",e:"枯れは、生き延びるための積極的な選択。"},
+  {m:10,q:"病気にかかった株の枯れ姿は、どう扱うのが良いか。",o:["早めに片付ける","春まで残す","放置する","埋める"],a:"早めに片付ける",e:"病害を翌年に持ち越さないため。"},
+  // 12月
+  {m:11,q:"イネ科やユリ科（球根）の多くが属する大グループは。",o:["単子葉植物","真正双子葉植物","裸子植物","コケ植物"],a:"単子葉植物",e:"カラマグロスティス・パニカム・クロッカス・カタクリなど。"},
+  {m:11,q:"キク科・シソ科・キンポウゲ科の花の多くが属する大グループは。",o:["真正双子葉植物","単子葉植物","シダ植物","藻類"],a:"真正双子葉植物",e:"クリスマスローズ・オダマキ・サルビア・エキナセアなど。"},
+  {m:11,q:"陸上化の難題「支持」への答えにあたるのは（一月の学び）。",o:["機械組織とリグニン","花と送粉者","気孔とクチクラ","種子と散布"],a:"機械組織とリグニン",e:"浮力のない陸で自分を支える仕組み。"},
+  {m:11,q:"陸上化の難題「繁殖」への答えにあたるのは。",o:["花と送粉者・種子と散布","機械組織","多肉とCAM","分裂組織"],a:"花と送粉者・種子と散布",e:"水なしで配偶子と種子を運ぶ工夫。"},
+  {m:11,q:"陸上化の難題「乾燥」への答えとして挙げられないのは。",o:["中空の稈","クチクラと気孔","多肉とCAM","C4の節水"],a:"中空の稈",e:"中空の稈は「支持」の答え。乾燥の答えではない。"},
+  {m:11,q:"「近縁でも違う道を行く」例として正しいのは。",o:["同じイネ科でもC3とC4がいる","クリスマスローズとセダムが同種","球根は全てキク科","全植物がCAM"],a:"同じイネ科でもC3とC4がいる",e:"系統（血縁）と戦略（生き方）は必ずしも一致しない。"},
+  {m:11,q:"「遠縁でも似た解に至る」例として正しいのは。",o:["科の違う両者が共にストレス耐性(S)戦略","両者が同じ花を持つ","両者が同じ根を持つ","両者が一年草"],a:"科の違う両者が共にストレス耐性(S)戦略",e:"クリスマスローズ（陰）とセダム（乾）は科が違うが共にS。"},
+  {m:11,q:"観察から組み直した「植物とは何か」に含まれないのは。",o:["自由に動き回る","光合成で自ら糖をつくる","細胞壁を持つ","分裂組織の先端で伸びる"],a:"自由に動き回る",e:"動けないからこそ、形の工夫で陸上の難題を解いてきた。"},
+];
+
+// ---- state ----
+let queue = [];     // active questions
+let idx = 0;
+let answers = [];   // {m, ok}
+let answered = false;
+
+const app = document.getElementById("app");
+
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; }
+  return a;
+}
+function pick1(monthIdx){
+  const pool = BANK.filter(q=>q.m===monthIdx);
+  return pool[Math.floor(Math.random()*pool.length)];
+}
+
+// ---- screens ----
+function screenStart(){
+  answers=[]; queue=[]; idx=0; answered=false;
+  app.innerHTML = `
+    <div class="panel">
+      <p class="lead">十二の月、十二の窓。庭を歩いて学んだことを、問いで確かめる。</p>
+      <div class="modes">
+        <button class="mode" id="m-year">
+          <b>一年を一周</b>
+          <span>各月から一問ずつ、全十二問。季節をひと巡りする。</span>
+        </button>
+        <button class="mode" id="m-all">
+          <b>全問に挑む</b>
+          <span>百四十四問すべて、順不同。腰を据えて。</span>
+        </button>
+        <button class="mode" id="m-month">
+          <b>月を選ぶ</b>
+          <span>気になる月の十二問だけ。復習に。</span>
+        </button>
+      </div>
+      ${ringHTML(true)}
+    </div>`;
+  document.getElementById("m-year").onclick = ()=>{ queue = MONTHS.map((_,i)=>pick1(i)); start(); };
+  document.getElementById("m-all").onclick = ()=>{ queue = shuffle(BANK); start(); };
+  document.getElementById("m-month").onclick = screenMonths;
+}
+
+function screenMonths(){
+  let cells = MONTHS.map((m,i)=>`<button class="mbtn" data-i="${i}"><b>${m.jp}</b><span>${m.sp}</span></button>`).join("");
+  app.innerHTML = `
+    <div class="panel">
+      <p class="lead">月を選ぶと、その月の十二問に挑みます。</p>
+      <div class="grid">${cells}</div>
+      <div class="actions"><button class="btn-ghost" id="back">モードへ戻る</button></div>
+    </div>`;
+  app.querySelectorAll(".mbtn").forEach(b=>{
+    b.onclick = ()=>{ const i=+b.dataset.i; queue = shuffle(BANK.filter(q=>q.m===i)); start(); };
+  });
+  document.getElementById("back").onclick = screenStart;
+}
+
+function start(){ idx=0; answers=[]; answered=false; renderQuestion(); }
+
+function ringHTML(legend){
+  const seasonOf = k=>k;
+  let cells = MONTHS.map((m,i)=>{
+    const rec = answers.find(a=>a.qm===i);
+    let cls = "cell " + m.k;
+    // when multiple answers per month (all mode), mark miss if any wrong
+    const all = answers.filter(a=>a.qm===i);
+    if(all.length){ cls += all.some(a=>!a.ok) ? " miss" : " ok"; }
+    if(queue[idx] && queue[idx].m===i && !legend) cls += " now";
+    return `<div class="${cls}">${i+1}</div>`;
+  }).join("");
+  const cap = legend ? `<div class="ringcap">The year fills in as you play</div>` : "";
+  return `${cap}<div class="ring">${cells}</div>`;
+}
+
+function renderQuestion(){
+  answered = false;
+  const Q = queue[idx];
+  const M = MONTHS[Q.m];
+  const opts = shuffle(Q.o);
+  const pct = Math.round((idx)/queue.length*100);
+  const correct = answers.filter(a=>a.ok).length;
+  app.innerHTML = `
+    <div class="panel">
+      ${ringHTML(false)}
+      <div class="qmeta" style="margin-top:16px;">
+        <span class="count">問 ${idx+1} / ${queue.length}</span>
+        <span class="scorelbl">正解 ${correct}</span>
+      </div>
+      <div class="progress"><div style="width:${pct}%"></div></div>
+      <p class="question">${Q.q}</p>
+      <div class="opts" id="opts">
+        ${opts.map(o=>`<button class="opt" data-v="${encodeURIComponent(o)}">${o}</button>`).join("")}
+      </div>
+      <div class="feedback" id="fb">
+        <div class="src">${romanMonth(Q.m)} &nbsp;·&nbsp; ${M.sp}</div>
+        <div class="srcjp">${M.jp}　${M.se}</div>
+        <p class="exp" id="exp"></p>
+      </div>
+      <div class="row" id="row" style="display:none;">
+        <button class="next" id="next">${idx+1<queue.length ? "次へ" : "結果を見る"}</button>
+      </div>
+    </div>`;
+  app.querySelectorAll(".opt").forEach(b=>{
+    b.onclick = ()=>choose(decodeURIComponent(b.dataset.v), b);
+  });
+}
+
+function choose(val, btn){
+  if(answered) return;
+  answered = true;
+  const Q = queue[idx];
+  const ok = (val === Q.a);
+  answers.push({qm:Q.m, ok});
+  app.querySelectorAll(".opt").forEach(b=>{
+    const v = decodeURIComponent(b.dataset.v);
+    b.disabled = true;
+    if(v===Q.a){ b.classList.add("correct"); b.innerHTML += `<span class="mark">正解</span>`; }
+    else if(b===btn){ b.classList.add("wrong"); }
+  });
+  document.getElementById("exp").textContent = Q.e;
+  document.getElementById("fb").classList.add("show");
+  document.getElementById("row").style.display = "flex";
+  const nx = document.getElementById("next");
+  nx.focus();
+  nx.onclick = ()=>{ idx++; if(idx<queue.length) renderQuestion(); else renderResult(); };
+}
+
+function renderResult(){
+  const total = queue.length;
+  const correct = answers.filter(a=>a.ok).length;
+  const ratio = correct/total;
+  let band, sub;
+  if(ratio>=0.9){ band="庭の主のごとし。"; sub="一年の幹が、深く通っている。"; }
+  else if(ratio>=0.7){ band="季節を、確かに歩いている。"; sub="もう一巡で、幹はさらに太くなる。"; }
+  else if(ratio>=0.5){ band="芽吹きの、途上。"; sub="気になった月を、もう一度ひらいてみよう。"; }
+  else { band="種を、まいたばかり。"; sub="まずは各月の半日を、ゆっくり歩き直そう。"; }
+
+  // per-month accuracy summary
+  const byMonth = MONTHS.map((m,i)=>{
+    const list = answers.filter(a=>a.qm===i);
+    if(!list.length) return null;
+    const c = list.filter(a=>a.ok).length;
+    return {jp:m.jp, sp:m.sp, c, n:list.length};
+  }).filter(Boolean);
+  const weak = byMonth.filter(b=>b.c<b.n);
+
+  app.innerHTML = `
+    <div class="panel result">
+      <div class="eyebrow">Result</div>
+      <div class="rule"></div>
+      <div class="score">${correct}<small> / ${total}</small></div>
+      <div class="band">${band}</div>
+      <p class="bandsub">${sub}</p>
+      ${ringHTML(false)}
+      ${weak.length ? `<p class="lead" style="margin:18px 0 0;">もう一度ひらきたい月：${weak.map(w=>w.jp+"（"+w.sp+"）").join("、")}</p>` :
+        `<p class="lead" style="margin:18px 0 0;">取りこぼしなし。見事な一周でした。</p>`}
+      <div class="actions">
+        <button class="next" id="again">もう一度</button>
+        <button class="btn-ghost" id="home">モードを選ぶ</button>
+      </div>
+    </div>`;
+  document.getElementById("again").onclick = ()=>{ start(); };
+  document.getElementById("home").onclick = screenStart;
+}
+
+function romanMonth(i){
+  const r=["JANUARY","FEBRUARY","MARCH","APRIL","MAY","JUNE","JULY","AUGUST","SEPTEMBER","OCTOBER","NOVEMBER","DECEMBER"];
+  return r[i];
+}
+
+screenStart();
+</script>
+</body>
+</html>
